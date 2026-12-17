@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>티맵 열기</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:14px;padding:24px;box-sizing:border-box;font:18px/1.5 sans-serif;background:#0b4fae;color:#fff;text-align:center;word-break:keep-all}h1{font-size:26px;margin:0}a,button{display:block;width:100%;box-sizing:border-box;font:bold 20px sans-serif;padding:18px;border-radius:10px;border:0;background:#f26a1b;color:#1b0b00;text-decoration:none}button{background:#fff;color:#111}</style></head>
+<body><h1 id="a"></h1><a id="go">티맵 열기</a><button id="cp">주소 복사</button><p id="m">티맵이 저절로 열리지 않으면 [티맵 열기]를 누르세요.</p>
+<script>
+// 주소는 # 뒤에 있어 서버로 보내지 않습니다.
+function run(auto){
+  var q='';try{q=decodeURIComponent(location.hash.slice(1)).trim().slice(0,200)}catch(e){}
+  var a=document.getElementById('a'),go=document.getElementById('go'),m=document.getElementById('m');
+  a.textContent=q||'주소가 없습니다';if(!q){go.style.display='none';return}
+  var n=encodeURIComponent(q);
+  go.href=/Android/i.test(navigator.userAgent)?'intent://search?name='+n+'#Intent;scheme=tmap;package=com.skt.tmap.ku;S.browser_fallback_url='+encodeURIComponent('https://play.google.com/store/apps/details?id=com.skt.tmap.ku')+';end':'tmap://search?name='+n;
+  document.getElementById('cp').onclick=function(){navigator.clipboard.writeText(q).then(function(){m.textContent='주소를 복사했습니다.'},function(){m.textContent='복사하지 못했습니다. 위 주소를 길게 눌러 주세요.'})};
+  if(auto&&/Android|iPhone|iPad/i.test(navigator.userAgent))setTimeout(function(){location.href='tmap://search?name='+n},200);
+}
+addEventListener('hashchange',function(){run(true)});run(true);
+</script></body></html>
