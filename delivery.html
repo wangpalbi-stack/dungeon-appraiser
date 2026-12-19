@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>배송 정리</title>
+<link rel="manifest" href="delivery.webmanifest"><link rel="icon" href="delivery-192.png"><link rel="apple-touch-icon" href="delivery-192.png"><meta name="theme-color" content="#0b4fae"><meta name="apple-mobile-web-app-title" content="배송 정리">
+<script>var U='https://claude.ai/artifact/R2AVSUWkJ6RjfpDDMdT8b8';var app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(app)location.replace(U)</script>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:14px;padding:24px;box-sizing:border-box;font:18px/1.5 sans-serif;background:#0b4fae;color:#fff;text-align:center;word-break:keep-all}img{width:120px;margin:auto;border-radius:26px}h1{font-size:28px;margin:0}a,button{display:block;width:100%;box-sizing:border-box;font:bold 20px sans-serif;padding:18px;border-radius:10px;border:0;background:#fff;color:#111;text-decoration:none}#add{background:#f26a1b;color:#1b0b00}[hidden]{display:none}</style></head>
+<body><img src="delivery-192.png" alt=""><h1>배송 정리</h1><button id="add" hidden>휴대폰에 아이콘 만들기</button><p id="m">크롬 오른쪽 위 점 3개를 누르고 [홈 화면에 추가]를 고르세요.</p><a id="go">배송 정리 열기</a>
+<script>
+var add=document.getElementById('add'),m=document.getElementById('m'),ev;document.getElementById('go').href=U;
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;add.hidden=false;m.textContent='버튼을 누르고 [설치]를 고르면 홈 화면에 아이콘이 생깁니다.'});
+add.onclick=function(){ev&&ev.prompt()};
+addEventListener('appinstalled',function(){add.hidden=true;m.textContent='아이콘을 만들었습니다. 홈 화면이나 앱 목록에서 [배송 정리]를 찾아 보세요.'});
+if(/iPhone|iPad/.test(navigator.userAgent))m.textContent='아래 공유 버튼을 누르고 [홈 화면에 추가]를 고르세요.';
+</script></body></html>
