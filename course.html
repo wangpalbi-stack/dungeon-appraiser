@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>티맵 시간 계산</title>
+<style>
+:root{--b:#0b4fae;--o:#f26a1b}*{box-sizing:border-box}body{margin:0;font:17px/1.5 sans-serif;color:#111a26;background:#fff;word-break:keep-all;overflow-wrap:anywhere}
+header{background:var(--b);color:#fff;padding:18px 16px}h1{margin:0;font-size:24px}header p{margin:4px 0 0}main{padding:16px;max-width:720px;margin:auto}
+button{font:bold 17px sans-serif;min-height:48px;padding:10px 14px;border-radius:10px;border:1.5px solid #c9d1db;background:#fff;color:#111;width:100%}.go{background:var(--o);border-color:var(--o);color:#1b0b00;font-size:19px;min-height:58px}
+input{font:16px sans-serif;width:100%;min-height:46px;padding:8px 10px;border:1.5px solid #c9d1db;border-radius:8px}
+section{border-bottom:1px solid #dde3ea;padding:14px 0}h2{font-size:19px;margin:0 0 8px}.row{display:grid;grid-template-columns:1fr auto;gap:8px}
+table{width:100%;border-collapse:collapse}td{padding:9px 6px 9px 0;border-bottom:1px solid #e6eaf0;vertical-align:top}td.t{text-align:right;white-space:nowrap;font-weight:800}small{display:block;color:#55606e;font-size:14px}
+.bad{color:#b23a00;font-weight:700}#tot{font-size:20px;font-weight:900;margin:10px 0}textarea{width:100%;font:13px monospace;margin-top:8px}[hidden]{display:none!important}
+</style></head><body>
+<header><h1>티맵 시간 계산</h1><p id="sub">배송 정리 앱에서 넘어온 코스를 티맵으로 계산합니다.</p></header>
+<main>
+<section id="keyBox"><h2>티맵 앱 키</h2><p id="keyMsg"></p><div class="row" id="keyIn"><input id="key" type="password" autocomplete="off" placeholder="발급받은 App Key 붙여넣기"><button id="keySave" style="width:auto">저장</button></div><button id="keyChg" hidden>키 바꾸기</button></section>
+<section><h2>코스</h2><table id="pts"></table></section>
+<section><button class="go" id="run">티맵으로 계산하기</button><p id="msg"></p><div id="out" hidden><p id="tot"></p><table id="legs"></table><p style="margin-top:14px"><b>배송 앱에 반영하려면</b> 아래 버튼으로 결과를 복사한 뒤, 배송 앱의 [결과 붙여넣기]에 붙여 넣으세요.</p><button class="go" id="copy">결과 복사</button><textarea id="code" rows="3" readonly></textarea></div></section>
+<p style="color:#55606e;font-size:14px">키는 이 기기의 브라우저에만 저장됩니다. 계산할 때 주소와 업체 이름만 SK 티맵 서버로 보내고, 전화번호는 보내지 않습니다. 결과는 계산한 때부터 24시간 동안만 쓰세요.</p>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),K='tmapAppKey',API='https://apis.openapi.sk.com';
+let key='';try{key=localStorage.getItem(K)||''}catch(e){}
+let P=null;
+const keyUI=()=>{$('keyIn').hidden=!!key;$('keyChg').hidden=!key;$('keyMsg').textContent=key?'키가 이 기기에 저장되어 있습니다.':'처음 한 번만 넣으면 됩니다. 이 기기 밖으로는 저장되지 않습니다.'};
+$('keySave').onclick=()=>{const v=$('key').value.trim();if(!v)return;key=v;try{localStorage.setItem(K,v)}catch(e){}$('key').value='';keyUI()};
+$('keyChg').onclick=()=>{key='';try{localStorage.removeItem(K)}catch(e){}keyUI()};keyUI();
+function read(){const h=location.hash.slice(1);if(h.indexOf('c=')!==0)return null;try{const b=atob(h.slice(2).replace(/-/g,'+').replace(/_/g,'/'));return JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))))}catch(e){return null}}
+const td=(a,b,c)=>{const tr=document.createElement('tr');[a,b].forEach((x,i)=>{const d=document.createElement('td');if(i)d.className='t';if(x instanceof Node)d.append(x);else d.textContent=x;tr.append(d)});if(c)tr.querySelector('td').append(Object.assign(document.createElement('small'),{textContent:c}));return tr};
+function show(){P=read();const t=$('pts');t.innerHTML='';if(!P||!Array.isArray(P.p)){$('sub').textContent='코스가 없습니다. 배송 앱의 [티맵으로 시간 계산]으로 열어 주세요.';$('run').disabled=true;return}
+ $('sub').textContent=(P.d||'')+' 코스 '+(P.p.length-1)+'곳';P.p.forEach(p=>t.append(td(p.n,p.x?'좌표 있음':'',p.a)))}
+show();addEventListener('hashchange',()=>{$('out').hidden=true;$('msg').textContent='';show()});
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function call(path,opt){const r=await fetch(API+path,{...opt,headers:{appKey:key,Accept:'application/json','Content-Type':'application/json',...(opt&&opt.headers)}});const tx=await r.text();let j=null;try{j=JSON.parse(tx)}catch(e){}if(!r.ok){const m=(j&&(j.error&&(j.error.message||j.error.code)))||tx.slice(0,120);throw{status:r.status,msg:m}}return j}
+const find=(o,k)=>{if(!o||typeof o!=='object')return undefined;if(k in o&&o[k]!==''&&o[k]!=null)return o[k];for(const v of Object.values(o)){const x=find(v,k);if(x!==undefined)return x}return undefined};
+async function geo(p){if(isFinite(p.x)&&isFinite(p.y)&&p.x)return{x:+p.x,y:+p.y,how:'앱 좌표'};
+ try{const j=await call('/tmap/geo/fullAddrGeo?version=1&format=json&coordType=WGS84GEO&addressFlag=F00&fullAddr='+encodeURIComponent(p.a));const c=find(j,'coordinate');const a=Array.isArray(c)?c[0]:c;if(a){const y=+(a.newLatEntr||a.newLat||a.lat),x=+(a.newLonEntr||a.newLon||a.lon);if(y>33&&y<39&&x>124&&x<132)return{x,y,how:'주소'}}}catch(e){if(e.status===401||e.status===403)throw e}
+ await wait(250);
+ try{const j=await call('/tmap/pois?version=1&count=1&resCoordType=WGS84GEO&searchKeyword='+encodeURIComponent((p.n+' '+(p.area||'')).trim()));const poi=find(j,'poi');const a=Array.isArray(poi)?poi[0]:poi;if(a){const y=+(a.frontLat||a.noorLat),x=+(a.frontLon||a.noorLon);if(y>33&&y<39&&x>124&&x<132)return{x,y,how:'이름 검색'}}}catch(e){if(e.status===401||e.status===403)throw e}
+ return null}
+const kst=(d,hm)=>{if(!d||!/^\d\d:\d\d$/.test(hm||''))return null;const t=new Date(d+'T'+hm+':00+09:00');return t>new Date(Date.now()+5*60000)?d+'T'+hm+':00+0900':null};
+async function route(a,b,dep){const pt=(n,p)=>({name:String(n).slice(0,20),lon:String(p.x),lat:String(p.y)});
+ const when=kst(P.d,dep);
+ if(when){try{const j=await call('/tmap/routes/prediction?version=1&format=json&totalValue=2',{method:'POST',body:JSON.stringify({routesInfo:{departure:pt(a.n,a.g),destination:pt(b.n,b.g),predictionType:'departure',predictionTime:when,searchOption:'00',tollgateCarType:'car'}})});const s=+find(j,'totalTime'),m=+find(j,'totalDistance');if(s>0)return{min:Math.round(s/60),km:m/1000,how:'예측'}}catch(e){if(e.status===401||e.status===403)throw e}await wait(250)}
+ const j=await call('/tmap/routes?version=1&format=json',{method:'POST',body:JSON.stringify({startX:String(a.g.x),startY:String(a.g.y),endX:String(b.g.x),endY:String(b.g.y),reqCoordType:'WGS84GEO',resCoordType:'WGS84GEO',searchOption:'0',trafficInfo:'N',startName:a.n,endName:b.n})});
+ const s=+find(j,'totalTime'),m=+find(j,'totalDistance');if(!(s>0))throw{msg:'시간이 없는 응답'};return{min:Math.round(s/60),km:m/1000,how:'지금 교통'}}
+$('run').onclick=async()=>{if(!key){$('msg').textContent='먼저 티맵 앱 키를 넣어 주세요.';return}if(!P)return;$('run').disabled=true;$('out').hidden=true;const M=$('msg');
+ try{const byId={};let i=0;for(const p of P.p){M.textContent=`위치 찾는 중 ${++i} / ${P.p.length}`;p.g=await geo(p);byId[p.id]=p;await wait(200)}
+  const lost=P.p.filter(p=>!p.g);const res={v:1,d:P.d,at:Date.now(),legs:{},pts:{}};P.p.forEach(p=>{if(p.g)res.pts[p.id]=[+p.g.y.toFixed(6),+p.g.x.toFixed(6)]});
+  const L=$('legs');L.innerHTML='';let tot=0,km=0,j=0,bad=0;
+  for(const g of P.legs||[]){const a=byId[g.f],b=byId[g.t];M.textContent=`구간 계산 중 ${++j} / ${P.legs.length}`;if(!a||!b||!a.g||!b.g){bad++;L.append(td((a?a.n:'?')+' → '+(b?b.n:'?'),'위치 없음'));continue}
+   try{const r=await route(a,b,g.dep);res.legs[g.f+'|'+g.t]=[r.min,+r.km.toFixed(1)];tot+=r.min;km+=r.km;L.append(td(a.n+' → '+b.n,r.min+'분',`${r.km.toFixed(1)}km, ${g.dep?g.dep+' 출발, ':''}${r.how}`))}catch(e){if(e.status===401||e.status===403)throw e;bad++;L.append(td(a.n+' → '+b.n,'실패',e.msg||''))}await wait(300)}
+  $('tot').textContent=`이동 합계 ${tot}분, 약 ${Math.round(km)}km`;
+  const code='TMAP1.'+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(res)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');$('code').value=code;
+  $('out').hidden=false;M.innerHTML='';M.append(document.createTextNode('계산을 마쳤습니다.'+(lost.length?` 위치를 못 찾은 곳: ${lost.map(p=>p.n).join(', ')}.`:'')+(bad?` 실패한 구간 ${bad}개는 앱의 어림 시간을 씁니다.`:'')));if(lost.length||bad)M.className='bad'}
+ catch(e){M.className='bad';M.textContent=e.status===401||e.status===403?'키가 맞지 않거나 무료 요금제가 아직 신청되지 않았습니다. 키를 확인하고 SK open API에서 TMAP Free 신청 상태를 확인해 주세요.':e.status===429?'오늘 무료 사용량을 넘었거나 너무 빨리 요청했습니다. 잠시 뒤 다시 해 주세요.':'계산하지 못했습니다. 인터넷 연결을 확인해 주세요. ('+(e.msg||e.message||e)+')'}
+ finally{$('run').disabled=false}};
+$('copy').onclick=()=>{const c=$('code').value;navigator.clipboard.writeText(c).then(()=>{$('copy').textContent='복사했습니다. 배송 앱으로 돌아가세요'},()=>{$('code').select();$('copy').textContent='복사하지 못했습니다. 아래 글자를 길게 눌러 복사해 주세요'})};
+}
+</script></body></html>
