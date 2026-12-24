@@ -13,13 +13,11 @@ function run(auto){
     var R;try{var b=atob(h.slice(2).replace(/-/g,'+').replace(/_/g,'/'));R=JSON.parse(new TextDecoder().decode(Uint8Array.from(b,function(c){return c.charCodeAt(0)})))}catch(e){a.textContent='경로를 읽지 못했습니다';return}
     var ok=function(p){return p&&isFinite(p.x)&&isFinite(p.y)},s=ok(R.s)?R.s:null,v=(R.v||[]).filter(ok).slice(0,5),g=R.g;
     if(!ok(g)){a.textContent='도착지가 없습니다';return}
-    a.textContent='티맵 경로 시험';var ol=document.getElementById('pts');ol.hidden=false;ol.innerHTML='';
-    [['출발',s]].concat(v.map(function(p,i){return['경유 '+(i+1),p]})).concat([['도착',g]]).forEach(function(r){var li=document.createElement('li');li.textContent=r[0]+': '+(r[1]?r[1].n:'현재 위치');ol.append(li)});
-    var P=function(k,p){return '&'+k+'Name='+enc(p.n)+'&'+k+'X='+p.x+'&'+k+'Y='+p.y},rs=(s?P('rSt',s):'')+v.map(function(p,i){return P('rV'+(i+1),p)}).join('')+P('rGo',g);
-    var andGoal='referrer=com.skt.Tmap&goalname='+enc(g.n)+'&goalx='+g.x+'&goaly='+g.y+(s?'&startname='+enc(s.n)+'&startx='+s.x+'&starty='+s.y:'');
-    var T=[['시험 1','안드로이드 형식 + 경유지',andGoal+rs],['시험 2','아이폰 형식',rs.slice(1)],['시험 3','도착지만 (비교용)','referrer=com.skt.Tmap&goalname='+enc(g.n)+'&goalx='+g.x+'&goaly='+g.y]];
-    ts.innerHTML='';T.forEach(function(t,i){var e=document.createElement('a');e.href=link('route?'+t[2]);if(i)e.className='t';e.textContent=t[0]+' ';var sm=document.createElement('small');sm.textContent=t[1];e.append(sm);ts.append(e)});
-    cp.style.display='none';m.textContent='시험 1부터 눌러 보세요. 티맵에 출발, 경유지, 도착이 들어갔는지 확인하고, 안 되면 뒤로 와서 다음 시험을 누르세요. 어느 시험이 됐는지 알려 주세요.';return}
+    a.textContent=(s?s.n:'현재 위치')+' → '+g.n;document.getElementById('pts').hidden=true;
+    var q='route?referrer=com.skt.Tmap&goalname='+enc(g.n)+'&goalx='+g.x+'&goaly='+g.y+(s?'&startname='+enc(s.n)+'&startx='+s.x+'&starty='+s.y:'');
+    ts.innerHTML='<a id="go">티맵에서 이동 시간 보기</a>';document.getElementById('go').href=link(q);cp.style.display='none';
+    m.textContent='티맵이 저절로 열리지 않으면 위 버튼을 누르세요. 위치는 주소로 어림한 값이라 조금 어긋날 수 있습니다.';
+    if(auto&&/Android|iPhone|iPad/i.test(navigator.userAgent))setTimeout(function(){location.href='tmap://'+q},200);return}
   ts.innerHTML='<a id="go">티맵 열기</a>';cp.style.display='';document.getElementById('pts').hidden=true;m.textContent='티맵이 저절로 열리지 않으면 [티맵 열기]를 누르세요.';
   var q='';try{q=decodeURIComponent(h).trim().slice(0,200)}catch(e){}
   var go=document.getElementById('go');a.textContent=q||'주소가 없습니다';if(!q){go.style.display='none';return}
