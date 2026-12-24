@@ -1,16 +1,30 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>티맵 열기</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:14px;padding:24px;box-sizing:border-box;font:18px/1.5 sans-serif;background:#0b4fae;color:#fff;text-align:center;word-break:keep-all}h1{font-size:26px;margin:0}a,button{display:block;width:100%;box-sizing:border-box;font:bold 20px sans-serif;padding:18px;border-radius:10px;border:0;background:#f26a1b;color:#1b0b00;text-decoration:none}button{background:#fff;color:#111}</style></head>
-<body><h1 id="a"></h1><a id="go">티맵 열기</a><button id="cp">주소 복사</button><p id="m">티맵이 저절로 열리지 않으면 [티맵 열기]를 누르세요.</p>
+<style>body{margin:0;min-height:100vh;display:grid;align-content:center;gap:12px;padding:24px;box-sizing:border-box;font:18px/1.5 sans-serif;background:#0b4fae;color:#fff;text-align:center;word-break:keep-all}h1{font-size:26px;margin:0}a,button{display:block;width:100%;box-sizing:border-box;font:bold 19px sans-serif;padding:16px;border-radius:10px;border:0;background:#f26a1b;color:#1b0b00;text-decoration:none}button{background:#fff;color:#111}ol{text-align:left;margin:0 auto;padding-left:1.4em;max-width:460px}small{display:block;font-size:14px;font-weight:normal}.t{background:#fff;color:#111}#ts{display:grid;gap:10px;max-width:460px;width:100%;margin:auto}</style></head>
+<body><h1 id="a"></h1><ol id="pts" hidden></ol><div id="ts"><a id="go">티맵 열기</a></div><button id="cp">주소 복사</button><p id="m">티맵이 저절로 열리지 않으면 [티맵 열기]를 누르세요.</p>
 <script>
-// 주소는 # 뒤에 있어 서버로 보내지 않습니다.
+// 주소와 경로는 # 뒤에 있어 서버로 보내지 않습니다.
+var A=/Android/i.test(navigator.userAgent),PKG='com.skt.tmap.ku';
+function enc(v){return encodeURIComponent(v)}
+function link(q){return A?'intent://'+q+'#Intent;scheme=tmap;package='+PKG+';S.browser_fallback_url='+enc('https://play.google.com/store/apps/details?id='+PKG)+';end':'tmap://'+q}
 function run(auto){
-  var q='';try{q=decodeURIComponent(location.hash.slice(1)).trim().slice(0,200)}catch(e){}
-  var a=document.getElementById('a'),go=document.getElementById('go'),m=document.getElementById('m');
-  a.textContent=q||'주소가 없습니다';if(!q){go.style.display='none';return}
-  var n=encodeURIComponent(q);
-  go.href=/Android/i.test(navigator.userAgent)?'intent://search?name='+n+'#Intent;scheme=tmap;package=com.skt.tmap.ku;S.browser_fallback_url='+encodeURIComponent('https://play.google.com/store/apps/details?id=com.skt.tmap.ku')+';end':'tmap://search?name='+n;
-  document.getElementById('cp').onclick=function(){navigator.clipboard.writeText(q).then(function(){m.textContent='주소를 복사했습니다.'},function(){m.textContent='복사하지 못했습니다. 위 주소를 길게 눌러 주세요.'})};
+  var h=location.hash.slice(1),a=document.getElementById('a'),ts=document.getElementById('ts'),m=document.getElementById('m'),cp=document.getElementById('cp');
+  if(h.indexOf('r=')===0){
+    var R;try{var b=atob(h.slice(2).replace(/-/g,'+').replace(/_/g,'/'));R=JSON.parse(new TextDecoder().decode(Uint8Array.from(b,function(c){return c.charCodeAt(0)})))}catch(e){a.textContent='경로를 읽지 못했습니다';return}
+    var ok=function(p){return p&&isFinite(p.x)&&isFinite(p.y)},s=ok(R.s)?R.s:null,v=(R.v||[]).filter(ok).slice(0,5),g=R.g;
+    if(!ok(g)){a.textContent='도착지가 없습니다';return}
+    a.textContent='티맵 경로 시험';var ol=document.getElementById('pts');ol.hidden=false;ol.innerHTML='';
+    [['출발',s]].concat(v.map(function(p,i){return['경유 '+(i+1),p]})).concat([['도착',g]]).forEach(function(r){var li=document.createElement('li');li.textContent=r[0]+': '+(r[1]?r[1].n:'현재 위치');ol.append(li)});
+    var P=function(k,p){return '&'+k+'Name='+enc(p.n)+'&'+k+'X='+p.x+'&'+k+'Y='+p.y},rs=(s?P('rSt',s):'')+v.map(function(p,i){return P('rV'+(i+1),p)}).join('')+P('rGo',g);
+    var andGoal='referrer=com.skt.Tmap&goalname='+enc(g.n)+'&goalx='+g.x+'&goaly='+g.y+(s?'&startname='+enc(s.n)+'&startx='+s.x+'&starty='+s.y:'');
+    var T=[['시험 1','안드로이드 형식 + 경유지',andGoal+rs],['시험 2','아이폰 형식',rs.slice(1)],['시험 3','도착지만 (비교용)','referrer=com.skt.Tmap&goalname='+enc(g.n)+'&goalx='+g.x+'&goaly='+g.y]];
+    ts.innerHTML='';T.forEach(function(t,i){var e=document.createElement('a');e.href=link('route?'+t[2]);if(i)e.className='t';e.textContent=t[0]+' ';var sm=document.createElement('small');sm.textContent=t[1];e.append(sm);ts.append(e)});
+    cp.style.display='none';m.textContent='시험 1부터 눌러 보세요. 티맵에 출발, 경유지, 도착이 들어갔는지 확인하고, 안 되면 뒤로 와서 다음 시험을 누르세요. 어느 시험이 됐는지 알려 주세요.';return}
+  ts.innerHTML='<a id="go">티맵 열기</a>';cp.style.display='';document.getElementById('pts').hidden=true;m.textContent='티맵이 저절로 열리지 않으면 [티맵 열기]를 누르세요.';
+  var q='';try{q=decodeURIComponent(h).trim().slice(0,200)}catch(e){}
+  var go=document.getElementById('go');a.textContent=q||'주소가 없습니다';if(!q){go.style.display='none';return}
+  var n=enc(q);go.href=link('search?name='+n);
+  cp.onclick=function(){navigator.clipboard.writeText(q).then(function(){m.textContent='주소를 복사했습니다.'},function(){m.textContent='복사하지 못했습니다. 위 주소를 길게 눌러 주세요.'})};
   if(auto&&/Android|iPhone|iPad/i.test(navigator.userAgent))setTimeout(function(){location.href='tmap://search?name='+n},200);
 }
 addEventListener('hashchange',function(){run(true)});run(true);
